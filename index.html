@@ -70,6 +70,15 @@
     cursor:pointer;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;margin-top:8px;
     box-shadow:0 6px 18px rgba(31,158,143,.3);transition:.15s;letter-spacing:.04em}
   .btn:hover{transform:translateY(-1px);box-shadow:0 9px 22px rgba(31,158,143,.38)}
+  .saverow{display:flex;gap:10px;margin-top:10px}
+  .btn2{flex:1;border:1.5px solid var(--teal);background:#fff;color:var(--teal-d);border-radius:10px;
+    padding:11px;font-weight:700;cursor:pointer;font-size:.9rem;transition:.15s}
+  .btn2.ghost{border-color:var(--line);color:var(--muted)}
+  .btn2:hover{background:#f0faf8}
+  .btn2.ghost:hover{background:#f7f9fc}
+  .privacy{font-size:.74rem;color:#4f6a60;background:#eef7f4;border:1px solid #d5e9e3;
+    border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.65}
+  .privacy b{color:var(--teal-d)}
   /* results */
   #result{display:none}
   .verdict{border-radius:16px;padding:22px;text-align:center;margin-bottom:18px;color:#fff}
@@ -108,6 +117,11 @@
   .cta p{margin:0 0 18px;color:#c5d2ec;font-size:.9rem}
   .cta a{display:inline-block;background:#06c755;color:#fff;text-decoration:none;font-weight:700;
     padding:14px 34px;border-radius:999px;font-size:1.05rem;box-shadow:0 6px 18px rgba(6,199,85,.4)}
+  .cta .ctaSub{display:block;margin:14px auto 0;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:12px 22px;
+    font-weight:700;cursor:pointer;font-size:.92rem;transition:.15s}
+  .cta .ctaSub:hover{background:rgba(255,255,255,.22)}
+  .cta .ctaNote{font-size:.74rem;color:#aab8d6;margin:12px 0 0}
   .tools{display:flex;gap:10px;margin:14px 0 0}
   .tools button{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px;
     cursor:pointer;font-weight:600;color:var(--navy);font-size:.9rem}
@@ -260,6 +274,11 @@
       </details>
 
       <button class="btn" id="calc">シミュレーションする</button>
+      <div class="saverow">
+        <button id="saveBtn" class="btn2">💾 入力内容を保存</button>
+        <button id="clearBtn" class="btn2 ghost">保存データを消す</button>
+      </div>
+      <div class="privacy">🔒 入力内容は<b>お使いの端末（ブラウザ）内だけ</b>に保存され、外部サーバーへ自動送信されることはありません。ご相談される場合のみ、ご自身でデータファイルを保存し、LINEに添付して送信してください。<b>こちらから勝手に個人情報を取得・共有することはありません。</b></div>
     </div>
 
     <!-- ===== RESULT ===== -->
@@ -308,6 +327,8 @@
       <h3>💬 この結果、どう改善できる？</h3>
       <p>「資金ショートを防ぐ保険・家計の見直しポイント」を<br>LINEで個別にお伝えしています（無料）</p>
       <a href="#" id="lineBtn" target="_blank" rel="noopener">相談してみる</a>
+      <button id="downloadBtn" class="ctaSub">📥 診断データを保存（LINEに添付して送付）</button>
+      <p class="ctaNote">※ダウンロードしたファイルを、LINEのトーク画面に添付して送ってください。送信は任意です。</p>
     </div>
   </div>
 
@@ -604,6 +625,104 @@ function drawTable(s){
 document.getElementById('calc').addEventListener('click',()=>render(simulate()));
 document.getElementById('recalc').addEventListener('click',()=>{
   document.querySelector('.inputs').scrollIntoView({behavior:'smooth'});
+});
+
+//==== 保存・復元（端末内localStorage） ====
+const STORE_KEY='lifeplan_state_v1';
+function collectState(){
+  const s={fields:{},kids:[],eduCost:{}};
+  document.querySelectorAll('.inputs input:not([type=radio])[id], .inputs select[id]').forEach(el=>{ s.fields[el.id]=el.value; });
+  s.nkids=document.querySelector('input[name=nk]:checked').value;
+  document.querySelectorAll('.child').forEach(c=>{
+    const k={age:c.querySelector('.kidAge').value};
+    c.querySelectorAll('.kidStage').forEach(sel=>{ k[sel.dataset.stage]=sel.value; });
+    s.kids.push(k);
+  });
+  document.querySelectorAll('.eduCost').forEach(i=>{ s.eduCost[i.dataset.stage+'_'+i.dataset.opt]=i.value; });
+  return s;
+}
+function applyState(s){
+  if(!s) return;
+  if(s.nkids!=null){ const r=document.getElementById('k'+s.nkids); if(r) r.checked=true; renderKids(); }
+  if(s.kids){ document.querySelectorAll('.child').forEach((c,i)=>{ const k=s.kids[i]; if(!k) return;
+    c.querySelector('.kidAge').value=k.age;
+    c.querySelectorAll('.kidStage').forEach(sel=>{ if(k[sel.dataset.stage]!=null) sel.value=k[sel.dataset.stage]; });
+  }); }
+  if(s.fields && s.fields.housing){ document.getElementById('housing').value=s.fields.housing; renderHousing(); }
+  document.querySelectorAll('.eduCost').forEach(i=>{ const key=i.dataset.stage+'_'+i.dataset.opt; if(s.eduCost && s.eduCost[key]!=null) i.value=s.eduCost[key]; });
+  if(s.fields) Object.entries(s.fields).forEach(([id,val])=>{ const el=document.getElementById(id); if(el) el.value=val; });
+}
+function toast(btn,msg){ const o=btn.textContent; btn.textContent=msg; btn.disabled=true;
+  setTimeout(()=>{ btn.textContent=o; btn.disabled=false; },1600); }
+
+document.getElementById('saveBtn').addEventListener('click',e=>{
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(collectState())); toast(e.target,'✓ 保存しました'); }
+  catch(err){ toast(e.target,'保存できませんでした'); }
+});
+document.getElementById('clearBtn').addEventListener('click',e=>{
+  localStorage.removeItem(STORE_KEY); toast(e.target,'✓ 消去しました');
+});
+// 起動時に保存データがあれば自動復元
+(function(){
+  try{ const raw=localStorage.getItem(STORE_KEY);
+    if(raw){ applyState(JSON.parse(raw)); render(simulate()); }
+  }catch(e){}
+})();
+
+//==== 診断データをファイルでダウンロード（LINE添付用） ====
+function buildDataText(){
+  const s=simulate();
+  const g=id=>document.getElementById(id)?document.getElementById(id).value:'';
+  const spouseTxt=document.getElementById('spouse').value==='1'?'いる':'いない';
+  const hSel=document.getElementById('housing');
+  const housingTxt=hSel.options[hSel.selectedIndex].text;
+  let kidsTxt='';
+  document.querySelectorAll('.child').forEach((c,i)=>{
+    const age=c.querySelector('.kidAge').value;
+    const parts=[...c.querySelectorAll('.kidStage')].map(sel=>{
+      const lbl=sel.closest('.stage').querySelector('.sl').textContent;
+      return lbl+':'+sel.options[sel.selectedIndex].text;
+    }).join(' ');
+    kidsTxt+=`  第${i+1}子: ${age}歳 / ${parts}\n`;
+  });
+  if(!kidsTxt) kidsTxt='  なし\n';
+  const verdict=s.depleteAge? `${s.depleteAge}歳で資金がショート` : '95歳まで資金は尽きません';
+  const n=new Date();
+  const dt=`${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+  let t='';
+  t+='【ライフプラン・家計シミュレーター 診断データ】\n';
+  t+=`作成日時: ${dt}\n\n`;
+  t+='■ 基本情報\n';
+  t+=`  現在の年齢: ${g('age')}歳\n  配偶者: ${spouseTxt}\n\n`;
+  t+='■ 収入・支出（手取りベース）\n';
+  t+=`  手取り月収: ${g('income')}万円\n  年間ボーナス: ${g('bonus')}万円\n`;
+  t+=`  昇給率: ${g('growth')}%/年\n  60歳以降の給与: ${g('reemploy')}%\n`;
+  t+=`  毎月の生活費: ${g('living')}万円\n  現在の貯蓄: ${g('savings')}万円\n\n`;
+  t+='■ お子さま\n'+kidsTxt+'\n';
+  t+='■ 住まい\n  '+housingTxt+'\n';
+  if(document.getElementById('rent')) t+=`  家賃: ${g('rent')}万円/月\n`;
+  if(document.getElementById('loan')) t+=`  ローン返済: ${g('loan')}万円/月（${g('payoff')}歳完済）\n`;
+  t+='\n■ 退職・年金・前提\n';
+  t+=`  退職予定年齢: ${g('retireAge')}歳\n  退職金: ${g('retireLump')}万円\n`;
+  t+=`  年金(額面): ${g('pension')}万円/月 × 手取り率${g('pensionNet')}%\n`;
+  t+=`  退職後の生活費: 現役の${g('retireRatio')}%\n  運用利回り: ${g('rate')}%/年\n  物価上昇率: ${g('inflation')}%/年\n\n`;
+  t+='■ 診断結果\n';
+  t+=`  判定: ${verdict}\n`;
+  t+=`  退職時(${s.retireAge}歳)の資産: ${Math.round(s.retireBal||0).toLocaleString('ja-JP')}万円\n`;
+  t+=`  生涯の最大資産: ${Math.round(s.peak).toLocaleString('ja-JP')}万円\n`;
+  t+=`  資金がもつ年齢: ${s.depleteAge? s.depleteAge+'歳まで':'95歳以上'}\n\n`;
+  t+='※本データは概算です。ご相談の参考資料としてお使いください。\n';
+  t+='\n---- 復元用データ（編集しないでください） ----\n'+JSON.stringify(collectState());
+  return t;
+}
+document.getElementById('downloadBtn').addEventListener('click',()=>{
+  render(simulate());
+  const blob=new Blob([buildDataText()],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='ライフプラン診断データ.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 </script>
 </body>
