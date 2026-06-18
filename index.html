@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ライフプラン・家計シミュレーター</title>
+<style>
+  :root{
+    --navy:#1b2a4a; --navy2:#26406e; --teal:#1f9e8f; --teal-d:#157f72;
+    --gold:#c9a24b; --bg:#f4f6fa; --card:#ffffff; --line:#e3e8f0;
+    --txt:#23304a; --muted:#6b7894; --danger:#d2553f; --ok:#1f9e8f;
+    --shadow:0 6px 24px rgba(27,42,74,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    background:var(--bg);color:var(--txt);line-height:1.6;-webkit-text-size-adjust:100%}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px 80px}
+  header{position:relative;overflow:hidden;color:#fff;padding:42px 16px 38px;text-align:center}
+  .header-bg{position:absolute;inset:0;z-index:0}
+  .header-bg svg,.header-bg img{width:100%;height:100%;object-fit:cover;object-position:center 32%;display:block}
+  .header-veil{position:absolute;inset:0;z-index:1;
+    background:linear-gradient(180deg,rgba(16,27,52,.9) 0%,rgba(20,34,64,.66) 45%,rgba(27,42,74,.5) 100%)}
+  header .badge,header h1,header p{position:relative;z-index:2}
+  header h1{margin:0;font-size:1.55rem;letter-spacing:.02em;text-shadow:0 2px 10px rgba(8,16,34,.5)}
+  header p{margin:8px 0 0;color:#e3ecfb;font-size:.92rem;text-shadow:0 1px 6px rgba(8,16,34,.55)}
+  .badge{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+    color:#dfe8fb;font-size:.74rem;padding:4px 12px;border-radius:999px;margin-bottom:12px;letter-spacing:.06em}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 16px;font-size:1.05rem;display:flex;align-items:center;gap:9px;color:var(--navy)}
+  .card h2 .dot{width:8px;height:20px;border-radius:4px;background:var(--teal)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:5px;font-weight:600}
+  .field .hint{font-weight:400;color:#9aa6bd;font-size:.74rem}
+  input[type=number],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:1rem;background:#fbfcfe;color:var(--txt);transition:.15s}
+  input[type=number]:focus,select:focus{outline:none;border-color:var(--teal);background:#fff;
+    box-shadow:0 0 0 3px rgba(31,158,143,.12)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .suffix{position:relative}
+  .suffix .u{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#9aa6bd;font-size:.8rem;pointer-events:none}
+  .suffix input{padding-right:42px}
+  .toggle{display:flex;gap:8px;flex-wrap:wrap}
+  .toggle input{display:none}
+  .toggle label{flex:1;min-width:80px;text-align:center;padding:9px 6px;border:1px solid var(--line);
+    border-radius:10px;cursor:pointer;font-size:.86rem;background:#fbfcfe;color:var(--muted);font-weight:600;transition:.15s}
+  .toggle input:checked+label{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .child{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .child .row{align-items:end}
+  .stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  @media(max-width:420px){.stages{grid-template-columns:repeat(3,1fr)}}
+  .stage{display:flex;flex-direction:column;align-items:center}
+  .stage .sl{font-size:.74rem;color:var(--muted);font-weight:700;margin-bottom:3px}
+  .stage select{padding:7px 4px;font-size:.8rem;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%;text-align:center}
+  .note{font-size:.72rem;color:#7c879d;background:#f3f7f6;border-left:3px solid var(--teal);
+    border-radius:0 7px 7px 0;padding:8px 11px;margin:0 0 12px;line-height:1.6}
+  .note b{color:var(--teal-d)}
+  .eduRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+  .eduRow .el{width:58px;font-weight:700;font-size:.82rem;color:var(--navy)}
+  .eduRow .ei{display:flex;align-items:center;gap:4px;font-size:.76rem;color:var(--muted)}
+  .eduRow .ei input{width:64px;padding:6px 7px;font-size:.86rem;text-align:right}
+  details{margin-top:6px;border-top:1px dashed var(--line);padding-top:12px}
+  summary{cursor:pointer;font-size:.86rem;color:var(--teal-d);font-weight:600;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸ ";}
+  details[open] summary::before{content:"▾ ";}
+  .btn{display:block;width:100%;border:none;border-radius:12px;padding:15px;font-size:1.05rem;font-weight:700;
+    cursor:pointer;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;margin-top:8px;
+    box-shadow:0 6px 18px rgba(31,158,143,.3);transition:.15s;letter-spacing:.04em}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 9px 22px rgba(31,158,143,.38)}
+  /* results */
+  #result{display:none}
+  .verdict{border-radius:16px;padding:22px;text-align:center;margin-bottom:18px;color:#fff}
+  .verdict.ok{background:linear-gradient(135deg,#1f9e8f,#157f72)}
+  .verdict.warn{background:linear-gradient(135deg,#e0a23a,#c9852b)}
+  .verdict.bad{background:linear-gradient(135deg,#d2553f,#b23e2c)}
+  .verdict .big{font-size:2.1rem;font-weight:800;line-height:1.2;margin:4px 0}
+  .verdict .sub{font-size:.92rem;opacity:.92}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+  @media(max-width:600px){.stats{grid-template-columns:1fr}}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+  .stat .l{font-size:.76rem;color:var(--muted);margin-bottom:4px}
+  .stat .v{font-size:1.4rem;font-weight:800;color:var(--navy)}
+  .stat .v small{font-size:.7rem;font-weight:600;color:var(--muted)}
+  .familyPhoto{position:relative;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line);margin-bottom:16px}
+  .familyPhoto svg,.familyPhoto img{width:100%;height:auto;display:block}
+  .familyPhoto .cap{position:absolute;left:0;right:0;bottom:0;padding:18px 18px 16px;
+    background:linear-gradient(0deg,rgba(18,30,56,.72),rgba(18,30,56,0));color:#fff;
+    font-weight:700;font-size:1.02rem;text-shadow:0 1px 7px rgba(0,0,0,.45)}
+  .resultNote{font-size:.76rem;color:#86643a;background:#fff7ee;border:1px solid #f0e2cf;
+    border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:11px 13px;margin-bottom:18px;line-height:1.65}
+  .chartbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 12px 10px;margin-bottom:20px;box-shadow:var(--shadow)}
+  .chartbox h3,.tablebox h3{margin:2px 6px 10px;font-size:1rem;color:var(--navy)}
+  svg{width:100%;height:auto;display:block}
+  .legend{display:flex;gap:18px;justify-content:center;font-size:.78rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+  .tablebox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:20px;box-shadow:var(--shadow);overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.84rem;min-width:560px}
+  th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{background:#f7f9fc;color:var(--muted);font-weight:700;position:sticky;top:0}
+  td:first-child,th:first-child{text-align:center}
+  tr.neg td{background:#fdeeeb;color:var(--danger);font-weight:600}
+  tr.retire td{background:#fff8e8}
+  .cta{background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:18px;padding:28px 22px;text-align:center;color:#fff;margin-top:8px}
+  .cta h3{margin:0 0 8px;font-size:1.2rem}
+  .cta p{margin:0 0 18px;color:#c5d2ec;font-size:.9rem}
+  .cta a{display:inline-block;background:#06c755;color:#fff;text-decoration:none;font-weight:700;
+    padding:14px 34px;border-radius:999px;font-size:1.05rem;box-shadow:0 6px 18px rgba(6,199,85,.4)}
+  .tools{display:flex;gap:10px;margin:14px 0 0}
+  .tools button{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px;
+    cursor:pointer;font-weight:600;color:var(--navy);font-size:.9rem}
+  .disclaimer{font-size:.72rem;color:#9aa6bd;text-align:center;margin-top:26px;line-height:1.7}
+  @media print{header,.inputs,.tools,.cta{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-bg">
+    <img src="images/family-hero.jpg" alt="笑顔の家族">
+  </div>
+  <div class="header-veil"></div>
+  <div class="badge">LIFE PLAN SIMULATOR</div>
+  <h1>ライフプラン・家計シミュレーター</h1>
+  <p>あなたの家計が「何歳まで安心か」を30秒でグラフ化します</p>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <!-- ===== INPUT ===== -->
+    <div class="card inputs">
+      <h2><span class="dot"></span>あなたの情報を入力</h2>
+
+      <div class="row">
+        <div class="field">
+          <label>現在の年齢</label>
+          <div class="suffix"><input type="number" id="age" value="40" min="18" max="90"><span class="u">歳</span></div>
+        </div>
+        <div class="field">
+          <label>配偶者</label>
+          <select id="spouse">
+            <option value="0">いない</option>
+            <option value="1" selected>いる</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>世帯の手取り月収 <span class="hint">（ボーナス除く・夫婦合算）</span></label>
+        <div class="suffix"><input type="number" id="income" value="35" min="0"><span class="u">万円</span></div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>年間ボーナス手取り</label>
+          <div class="suffix"><input type="number" id="bonus" value="100" min="0"><span class="u">万円</span></div>
+        </div>
+        <div class="field">
+          <label>毎月の生活費 <span class="hint">住居・教育費を除く</span></label>
+          <div class="suffix"><input type="number" id="living" value="22" min="0"><span class="u">万円</span></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>昇給率 <span class="hint">毎年の手取りの伸び</span></label>
+          <div class="suffix"><input type="number" id="growth" value="2" min="0" max="15" step="0.1"><span class="u">% / 年</span></div>
+        </div>
+        <div class="field">
+          <label>60歳以降の給与 <span class="hint">再雇用後の水準</span></label>
+          <div class="suffix"><input type="number" id="reemploy" value="70" min="0" max="150" step="5"><span class="u">%</span></div>
+        </div>
+      </div>
+      <div class="note">昇給は <b>55歳ごろで頭打ち</b>になる前提で計算します（以降は維持）。60歳以降は、現役時の給与に対して上記の割合（初期値70%）で再雇用される想定です。横ばいにするなら昇給率を <b>0</b>、減らさないなら60歳以降を <b>100</b> にしてください。</div>
+
+      <div class="field">
+        <label>現在の貯蓄・金融資産</label>
+        <div class="suffix"><input type="number" id="savings" value="500" min="0"><span class="u">万円</span></div>
+      </div>
+
+      <!-- children -->
+      <div class="field">
+        <label>お子さまの人数</label>
+        <div class="toggle" id="nkids">
+          <input type="radio" name="nk" id="k0" value="0"><label for="k0">0人</label>
+          <input type="radio" name="nk" id="k1" value="1"><label for="k1">1人</label>
+          <input type="radio" name="nk" id="k2" value="2" checked><label for="k2">2人</label>
+          <input type="radio" name="nk" id="k3" value="3"><label for="k3">3人</label>
+        </div>
+      </div>
+      <div id="kidsArea"></div>
+
+      <!-- housing -->
+      <div class="field">
+        <label>住まい</label>
+        <select id="housing">
+          <option value="rent">賃貸</option>
+          <option value="loan" selected>持ち家（住宅ローン返済中）</option>
+          <option value="owned">持ち家（ローン完済済み）</option>
+        </select>
+      </div>
+      <div id="housingArea"></div>
+
+      <details>
+        <summary>退職・年金・運用の詳細設定</summary>
+        <div style="margin-top:12px">
+          <div class="row">
+            <div class="field">
+              <label>退職予定年齢</label>
+              <div class="suffix"><input type="number" id="retireAge" value="65" min="40" max="80"><span class="u">歳</span></div>
+            </div>
+            <div class="field">
+              <label>退職金（一時金）<span class="hint">受取額・税引後</span></label>
+              <div class="suffix"><input type="number" id="retireLump" value="1500" min="0"><span class="u">万円</span></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>年金 月額 <span class="hint">額面・世帯合計</span></label>
+              <div class="suffix"><input type="number" id="pension" value="22" min="0"><span class="u">万円</span></div>
+            </div>
+            <div class="field">
+              <label>年金の手取り率 <span class="hint">天引き後</span></label>
+              <div class="suffix"><input type="number" id="pensionNet" value="85" min="50" max="100"><span class="u">%</span></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>退職後の生活費 <span class="hint">現役比</span></label>
+              <div class="suffix"><input type="number" id="retireRatio" value="75" min="30" max="120"><span class="u">%</span></div>
+            </div>
+            <div class="field">
+              <label>資産運用の想定利回り <span class="hint">預金のみなら0〜0.5</span></label>
+              <div class="suffix"><input type="number" id="rate" value="1.0" min="0" max="10" step="0.1"><span class="u">% / 年</span></div>
+            </div>
+          </div>
+          <div class="note">年金は「<b>ねんきん定期便</b>」などの<b>額面</b>を入力してください。介護保険料・住民税などが天引きされるため、<b>手取り率（初期値85%）</b>を掛けて実際の受取額に自動換算します（額面22万円→手取り約18.7万円）。退職金は<b>受取額（退職所得控除後）</b>で入力します。給与・ボーナスも手取りベースです。</div>
+        </div>
+      </details>
+
+      <details>
+        <summary>物価上昇・教育費などの参考値（すべて変更可）</summary>
+        <div style="margin-top:12px">
+          <div class="row">
+            <div class="field">
+              <label>物価上昇率（インフレ）</label>
+              <div class="suffix"><input type="number" id="inflation" value="1.5" min="0" max="10" step="0.1"><span class="u">% / 年</span></div>
+            </div>
+            <div class="field">
+              <label>持ち家の維持費 <span class="hint">固定資産税・修繕</span></label>
+              <div class="suffix"><input type="number" id="maint" value="2" min="0" step="0.5"><span class="u">万円/月</span></div>
+            </div>
+          </div>
+          <div class="note">初期値 <b>年1.5%</b> は日銀の物価目標2%と過去実績の中間的な水準です。生活費・家賃・教育費・維持費は、この率で毎年増えていく前提で計算します（住宅ローン返済額は固定）。インフレを見込まない場合は <b>0</b> にしてください。</div>
+
+          <label style="display:block;font-size:.82rem;color:var(--muted);font-weight:600;margin:6px 0 6px">教育費の単価（年額・万円）</label>
+          <div id="eduCostArea"></div>
+          <div class="note">出典：文部科学省「子供の学習費調査」「私立大学等の入学者納付金調査」等をもとにした年間総額の目安（授業料＋学校外活動費を含む）。ご家庭の方針に合わせて自由に変更できます。</div>
+        </div>
+      </details>
+
+      <button class="btn" id="calc">シミュレーションする</button>
+    </div>
+
+    <!-- ===== RESULT ===== -->
+    <div>
+      <div id="placeholder" class="card" style="text-align:center;color:var(--muted);padding:48px 22px">
+        <div style="font-size:2.4rem">📊</div>
+        <p style="margin:12px 0 0">左に情報を入力して<br><b>「シミュレーションする」</b>を押してください</p>
+        <p style="font-size:.8rem">将来の資産推移がグラフで表示されます</p>
+      </div>
+
+      <div id="result">
+        <div class="verdict" id="verdict"></div>
+        <div class="stats" id="stats"></div>
+        <div class="familyPhoto">
+          <img src="images/family-portrait.jpg" alt="笑顔の家族">
+          <div class="cap">ご家族の未来を、いっしょに描きましょう。</div>
+        </div>
+        <div class="resultNote">※このシミュレーターはあくまでも概算です。社会情勢の変化、税制の変更などにより、実際は算出したデータと異なる場合があります。詳しくは専門家にご相談ください。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- full width result -->
+  <div id="resultWide" style="display:none">
+    <div class="chartbox">
+      <h3>📈 資産の推移シミュレーション</h3>
+      <div id="chart"></div>
+      <div class="legend">
+        <span><i style="background:#1f9e8f"></i>金融資産の残高</span>
+        <span><i style="background:#c9a24b"></i>退職（{{retireAge}}歳）</span>
+        <span><i style="background:#d2553f"></i>資金ショート</span>
+      </div>
+    </div>
+
+    <div class="tablebox">
+      <h3>📋 年次キャッシュフロー表</h3>
+      <table id="cfTable"></table>
+    </div>
+
+    <div class="tools">
+      <button onclick="window.print()">🖨 印刷 / PDFで保存</button>
+      <button id="recalc">↺ 条件を変えて再計算</button>
+    </div>
+
+    <div class="cta">
+      <h3>💬 この結果、どう改善できる？</h3>
+      <p>「資金ショートを防ぐ保険・家計の見直しポイント」を<br>LINEで個別にお伝えしています（無料）</p>
+      <a href="#" id="lineBtn" target="_blank" rel="noopener">相談してみる</a>
+    </div>
+  </div>
+
+  <p class="disclaimer">
+    ※本シミュレーションは入力値と一般的な統計（文部科学省 子供の学習費調査 等）に基づく簡易試算であり、将来を保証するものではありません。<br>
+    実際の保障設計・資産運用は専門家にご相談ください。
+  </p>
+</div>
+
+<script>
+//==== 設定：LINE誘導先（ここを書き換えてください） & セグメント記録 ====
+const LINE_URL = "https://lin.ee/xxxxxxx";   // ← あなたのLINE公式URLに変更
+const SEGMENT  = "lifeplan";                 // この特典を選んだ人のタグ
+document.getElementById('lineBtn').href = LINE_URL + (LINE_URL.includes('?')?'&':'?') + "from=" + SEGMENT;
+
+//==== 教育費（年額・万円）：学校外活動費込みのおおよその目安（文科省 学習費調査 等） ====
+const COST = {
+  kinder:{ public:22, private:53 },                       // 幼稚園
+  elem:  { public:35, private:167 },                      // 小学校
+  jhs:   { public:54, private:144 },                      // 中学校
+  hs:    { public:51, private:105 },                      // 高校
+  univ:  { none:0, kokuritsu:67, shibun:95, shiri:130 }   // 大学（国立/私立文系/私立理系/進学しない）
+};
+// 各段階の選択肢ラベル
+const STAGES = [
+  {key:'kinder', label:'幼', def:'public',  opts:[['public','公立'],['private','私立']]},
+  {key:'elem',   label:'小', def:'public',  opts:[['public','公立'],['private','私立']]},
+  {key:'jhs',    label:'中', def:'public',  opts:[['public','公立'],['private','私立']]},
+  {key:'hs',     label:'高', def:'public',  opts:[['public','公立'],['private','私立']]},
+  {key:'univ',   label:'大', def:'shibun',  opts:[['kokuritsu','国立'],['shibun','私立文系'],['shiri','私立理系'],['none','行かない']]}
+];
+// 子供ごとの選択（choices）と単価表（cost）から、その年齢の年間教育費を返す（今日の物価ベース）
+function eduCost(childAge, choices, cost){
+  if(childAge>=3 && childAge<=5)  return cost.kinder[choices.kinder];
+  if(childAge>=6 && childAge<=11) return cost.elem[choices.elem];
+  if(childAge>=12&& childAge<=14) return cost.jhs[choices.jhs];
+  if(childAge>=15&& childAge<=17) return cost.hs[choices.hs];
+  if(childAge>=18&& childAge<=21) return cost.univ[choices.univ];
+  return 0;
+}
+
+//==== 動的フォーム：子供 ====
+const kidsArea = document.getElementById('kidsArea');
+function renderKids(){
+  const n = +document.querySelector('input[name=nk]:checked').value;
+  let html='';
+  for(let i=0;i<n;i++){
+    const stageSel = STAGES.map(s=>`
+      <div class="stage">
+        <span class="sl">${s.label}</span>
+        <select class="kidStage" data-stage="${s.key}">
+          ${s.opts.map(([v,t])=>`<option value="${v}" ${v===s.def?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>`).join('');
+    html += `<div class="child" data-kid="${i}">
+      <div class="field" style="margin:0 0 8px">
+        <label>第${i+1}子 の年齢</label>
+        <div class="suffix" style="max-width:140px"><input type="number" class="kidAge" value="${i===0?8:i===1?5:2}" min="0" max="25"><span class="u">歳</span></div>
+      </div>
+      <label style="display:block;font-size:.78rem;color:var(--muted);font-weight:600;margin-bottom:5px">進路（段階ごとに選べます）</label>
+      <div class="stages">${stageSel}</div>
+    </div>`;
+  }
+  kidsArea.innerHTML = html;
+}
+document.querySelectorAll('input[name=nk]').forEach(r=>r.addEventListener('change',renderKids));
+renderKids();
+
+//==== 動的フォーム：住居 ====
+const housingArea = document.getElementById('housingArea');
+function renderHousing(){
+  const t = document.getElementById('housing').value;
+  let html='';
+  if(t==='rent'){
+    html = `<div class="field"><label>毎月の家賃</label>
+      <div class="suffix"><input type="number" id="rent" value="9" min="0"><span class="u">万円</span></div></div>`;
+  }else if(t==='loan'){
+    html = `<div class="row">
+      <div class="field"><label>毎月のローン返済</label>
+        <div class="suffix"><input type="number" id="loan" value="10" min="0"><span class="u">万円</span></div></div>
+      <div class="field"><label>完済時の年齢</label>
+        <div class="suffix"><input type="number" id="payoff" value="65" min="20" max="90"><span class="u">歳</span></div></div>
+    </div>`;
+  }
+  housingArea.innerHTML = html;
+}
+document.getElementById('housing').addEventListener('change',renderHousing);
+renderHousing();
+
+//==== 教育費の単価を編集できる入力欄を生成（初期値＝参考値） ====
+const STAGE_LABEL={kinder:'幼稚園',elem:'小学校',jhs:'中学校',hs:'高校',univ:'大学'};
+const OPT_LABEL={public:'公立',private:'私立',kokuritsu:'国立',shibun:'私立文系',shiri:'私立理系'};
+function renderEduCosts(){
+  let html='';
+  for(const st of STAGES){
+    const cmap=COST[st.key];
+    const items=Object.keys(cmap).filter(k=>k!=='none').map(k=>
+      `<span class="ei">${OPT_LABEL[k]}<input type="number" class="eduCost" data-stage="${st.key}" data-opt="${k}" value="${cmap[k]}" min="0"></span>`
+    ).join('');
+    html+=`<div class="eduRow"><span class="el">${STAGE_LABEL[st.key]}</span>${items}</div>`;
+  }
+  document.getElementById('eduCostArea').innerHTML=html;
+}
+renderEduCosts();
+// 編集中の単価を読み取って単価表を組み立てる（空欄なら参考値にフォールバック）
+function readCostTable(){
+  const cost=JSON.parse(JSON.stringify(COST));
+  document.querySelectorAll('.eduCost').forEach(inp=>{
+    const v=parseFloat(inp.value);
+    if(!isNaN(v)) cost[inp.dataset.stage][inp.dataset.opt]=v;
+  });
+  return cost;
+}
+
+//==== 計算 ====
+const fmt = n => Math.round(n).toLocaleString('ja-JP');
+function num(id){return +document.getElementById(id).value||0;}
+
+function simulate(){
+  const age=num('age'), spouse=+document.getElementById('spouse').value;
+  const income=num('income'), bonus=num('bonus'), living=num('living'), savings=num('savings');
+  const retireAge=num('retireAge'), retireLump=num('retireLump');
+  const pension=num('pension')*num('pensionNet')/100;   // 額面×手取り率＝手取り年金月額
+  const retireRatio=num('retireRatio')/100, r=num('rate')/100;
+  const growth=num('growth')/100;       // 年間昇給率
+  const reemploy=num('reemploy')/100;   // 60歳以降の給与係数
+  const PEAK=55;                                                // 昇給は55歳頃で頭打ちと想定
+  const infl=num('inflation')/100;                             // 物価上昇率
+  const htype=document.getElementById('housing').value;
+  const rent = htype==='rent'? num('rent') : 0;
+  const loan = htype==='loan'? num('loan') : 0;
+  const payoff = htype==='loan'? num('payoff') : 0;
+  const maint = num('maint'); // 持ち家の維持費(固定資産税・修繕) 月額
+  const cost = readCostTable();                                // 編集後の教育費単価表
+
+  const kids=[...document.querySelectorAll('.child')].map(c=>{
+    const choices={};
+    c.querySelectorAll('.kidStage').forEach(sel=>{ choices[sel.dataset.stage]=sel.value; });
+    return { age:+c.querySelector('.kidAge').value, choices };
+  });
+
+  const END=95;
+  const rows=[]; let bal=savings; let peak=savings; let retireBal=null; let depleteAge=null;
+  for(let a=age;a<=END;a++){
+    const working = a<retireAge;
+    // 収入（昇給は55歳頃まで複利で反映、それ以降は頭打ち。60歳以降は再雇用係数を掛ける）
+    let inc;
+    if(working){
+      const growYears = Math.max(0, Math.min(a,PEAK)-age);
+      let factor = Math.pow(1+growth, growYears);
+      if(a>=60) factor *= reemploy;
+      inc = (income*12+bonus)*factor;
+    } else {
+      inc = pension*12;
+    }
+    if(a===retireAge) inc += retireLump;
+    // 物価上昇係数（生活費・家賃・教育費・維持費に適用。ローン返済額は固定）
+    const inflF = Math.pow(1+infl, a-age);
+    // 生活費
+    let life = (working ? living*12 : living*12*retireRatio) * inflF;
+    // 住居費
+    let house;
+    if(htype==='rent') house=rent*12*inflF;
+    else if(htype==='loan') house = (a<=payoff? loan*12 : maint*12*inflF);
+    else house = maint*12*inflF;
+    // 教育費
+    let edu=0; kids.forEach(k=>{ edu += eduCost(k.age+(a-age), k.choices, cost); });
+    edu *= inflF;
+
+    const expense = life+house+edu;
+    const net = inc-expense;
+    const start=bal;
+    const gain = bal>0 ? bal*r : 0;
+    bal = bal + gain + net;
+
+    if(a===retireAge) retireBal=bal;
+    if(bal>peak) peak=bal;
+    if(depleteAge===null && bal<0) depleteAge=a;
+
+    rows.push({a,inc,expense,edu,net,bal,retire:a===retireAge,neg:bal<0});
+  }
+  return {rows,peak,retireBal,depleteAge,age,retireAge,END};
+}
+
+//==== 描画 ====
+function render(s){
+  document.getElementById('placeholder').style.display='none';
+  document.getElementById('result').style.display='block';
+  document.getElementById('resultWide').style.display='block';
+  document.querySelectorAll('.legend').forEach(()=>{});
+  document.querySelector('.legend').innerHTML =
+    `<span><i style="background:#1f9e8f"></i>金融資産の残高</span>
+     <span><i style="background:#c9a24b"></i>退職（${s.retireAge}歳）</span>
+     <span><i style="background:#d2553f"></i>資金ショート</span>`;
+
+  // verdict
+  const v=document.getElementById('verdict');
+  if(s.depleteAge===null){
+    v.className='verdict ok';
+    v.innerHTML=`<div class="sub">シミュレーション結果</div>
+      <div class="big">95歳まで資金は尽きません 🎉</div>
+      <div class="sub">現在のペースなら、ゆとりある家計です</div>`;
+  }else{
+    const gap=s.retireAge-s.depleteAge;
+    const cls = s.depleteAge>=85?'warn':'bad';
+    v.className='verdict '+cls;
+    v.innerHTML=`<div class="sub">このままだと…</div>
+      <div class="big">${s.depleteAge}歳で資金がショート</div>
+      <div class="sub">${s.depleteAge<s.retireAge?'退職前に資金が底をつく可能性があります':'老後資金の準備が必要です'}</div>`;
+  }
+
+  // stats
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="l">退職時（${s.retireAge}歳）の資産</div>
+      <div class="v">${fmt(s.retireBal??0)}<small>万円</small></div></div>
+    <div class="stat"><div class="l">生涯の最大資産</div>
+      <div class="v">${fmt(s.peak)}<small>万円</small></div></div>
+    <div class="stat"><div class="l">資金がもつ年齢</div>
+      <div class="v">${s.depleteAge?s.depleteAge+'<small>歳まで</small>':'95<small>歳以上</small>'}</div></div>`;
+
+  drawChart(s);
+  drawTable(s);
+  document.getElementById('resultWide').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function drawChart(s){
+  const W=1000,H=420,pad={l:64,r:20,t:20,b:40};
+  const xs=s.rows.map(r=>r.a), ys=s.rows.map(r=>r.bal);
+  const minY=Math.min(0,...ys), maxY=Math.max(...ys,1);
+  const X=a=>pad.l+(a-s.age)/(s.END-s.age)*(W-pad.l-pad.r);
+  const Y=v=>pad.t+(1-(v-minY)/(maxY-minY))*(H-pad.t-pad.b);
+
+  // grid + y labels
+  let grid='', yticks=4;
+  for(let i=0;i<=yticks;i++){
+    const val=minY+(maxY-minY)*i/yticks, y=Y(val);
+    grid+=`<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="#eef1f6"/>
+      <text x="${pad.l-8}" y="${y+4}" text-anchor="end" font-size="12" fill="#9aa6bd">${fmt(val/10000>=1?val:val)}</text>`;
+  }
+  // x labels every 10 yrs
+  let xlab='';
+  for(let a=s.age;a<=s.END;a+=10){
+    xlab+=`<text x="${X(a)}" y="${H-12}" text-anchor="middle" font-size="12" fill="#9aa6bd">${a}歳</text>`;
+  }
+  // zero line
+  const zeroY=Y(0);
+  // area + line
+  let area=`M ${X(s.age)} ${zeroY} `, line='';
+  s.rows.forEach((r,i)=>{ area+=`L ${X(r.a)} ${Y(r.bal)} `; line+=(i?'L':'M')+` ${X(r.a)} ${Y(r.bal)} `;});
+  area+=`L ${X(s.END)} ${zeroY} Z`;
+  // retire marker
+  const rx=X(s.retireAge);
+  // depletion marker
+  let dep='';
+  if(s.depleteAge){ const dx=X(s.depleteAge);
+    dep=`<line x1="${dx}" y1="${pad.t}" x2="${dx}" y2="${H-pad.b}" stroke="#d2553f" stroke-width="2" stroke-dasharray="5 4"/>
+      <circle cx="${dx}" cy="${zeroY}" r="5" fill="#d2553f"/>
+      <text x="${dx}" y="${pad.t+14}" text-anchor="middle" font-size="12" fill="#d2553f" font-weight="700">${s.depleteAge}歳</text>`;
+  }
+  document.getElementById('chart').innerHTML=`
+  <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f9e8f" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#1f9e8f" stop-opacity="0"/></linearGradient></defs>
+    ${grid}
+    <line x1="${pad.l}" y1="${zeroY}" x2="${W-pad.r}" y2="${zeroY}" stroke="#cfd6e3" stroke-width="1.5"/>
+    <path d="${area}" fill="url(#g)"/>
+    <line x1="${rx}" y1="${pad.t}" x2="${rx}" y2="${H-pad.b}" stroke="#c9a24b" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="${rx}" y="${H-pad.b-6}" text-anchor="middle" font-size="12" fill="#b08a2e" font-weight="700">退職</text>
+    <path d="${line}" fill="none" stroke="#1f9e8f" stroke-width="3" stroke-linejoin="round"/>
+    ${dep}${xlab}
+  </svg>`;
+}
+
+function drawTable(s){
+  // 5歳刻み＋退職年＋ショート年＋初年
+  const picks=new Set([s.age,s.retireAge,s.END]);
+  if(s.depleteAge) picks.add(s.depleteAge);
+  s.rows.forEach(r=>{ if((r.a-s.age)%5===0) picks.add(r.a); });
+  const list=s.rows.filter(r=>picks.has(r.a)).sort((a,b)=>a.a-b.a);
+  let html=`<thead><tr><th>年齢</th><th>収入</th><th>支出</th><th>うち教育費</th><th>収支</th><th>資産残高</th></tr></thead><tbody>`;
+  list.forEach(r=>{
+    const cls=r.neg?'neg':(r.retire?'retire':'');
+    html+=`<tr class="${cls}"><td>${r.a}歳${r.retire?' 🎓':''}</td>
+      <td>${fmt(r.inc)}</td><td>${fmt(r.expense)}</td>
+      <td>${r.edu?fmt(r.edu):'—'}</td>
+      <td>${r.net>=0?'+':''}${fmt(r.net)}</td>
+      <td><b>${fmt(r.bal)}</b></td></tr>`;
+  });
+  html+=`</tbody>`;
+  document.getElementById('cfTable').innerHTML=html;
+}
+
+document.getElementById('calc').addEventListener('click',()=>render(simulate()));
+document.getElementById('recalc').addEventListener('click',()=>{
+  document.querySelector('.inputs').scrollIntoView({behavior:'smooth'});
+});
+</script>
+</body>
+</html>
